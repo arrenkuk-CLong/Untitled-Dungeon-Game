@@ -8,6 +8,7 @@ from scripts import Dungeongen
 from scripts.config import ENEMY_SPRITE_MAP, ITEM_SPRITE_MAP, PLAYER_SPRITE_MAP, TILE_SIZE, WIDTH, HEIGHT, MAP_OFF_X, MAP_OFF_Y
 from scripts.entities import Enemy, EFFECTS
 from scripts.Dungeongen import TILE_MISC
+from math import hypot
 
 Color ={
     'Black': pygame.Color(0, 0, 0),
@@ -23,7 +24,8 @@ Color ={
     'Brown2': pygame.Color(101, 67, 33),
     'Brown3': pygame.Color(61, 43, 31),
     'Gold': pygame.Color(200, 170, 60),
-    'DarkPurp': pygame.Color(46, 34, 47)
+    'DarkPurp': pygame.Color(46, 34, 47),
+    'MintGreen': pygame.Color(154, 227, 201),
 }
 
 #New fonts
@@ -333,10 +335,12 @@ TILE_NAMES = {
     Dungeongen.DOOR: 'Door',
     Dungeongen.ENTER: 'Enter',
     Dungeongen.EXIT: 'Stairs',
-} #First Change to dungeon 
+} 
+
+#draw & load decorations
 MISC_IMAGES = {name: load_img(asset('Map', name + '.png')).convert_alpha() for name in TILE_MISC}
 
-#Shadows: Character, items, enemies:
+#Shadows: draw an elipse
 def sprite_shadow(width, height, alpha = 100):
     shadow_surf = pygame.Surface((width, height), pygame.SRCALPHA)
     pygame.draw.ellipse(shadow_surf, (0, 0 ,0, alpha), shadow_surf.get_rect())
@@ -414,6 +418,36 @@ def fov_tiles(dungeon, player_tile, radius = 10):
     return (visible)
 
 
+#Lighitng
+def deco_light(dungeon, player_visible, radius = 4):
+    light_lvls = {}
+    search_radius = int(radius)
+
+    for (x1, y1), name in dungeon.decor.items():
+        if not TILE_MISC.get(name, {}).get('glow'):
+            continue
+
+        #only render lighting deco the player discovered on the floor
+        if (x1, y1) not in player_visible:
+            continue
+
+        ox, oy = x1, y1 + 1
+        for x in range(max(0, x1 - search_radius), min(dungeon.width, x1 + search_radius + 1)):
+            for y in range(max(0, y1 - search_radius), min(dungeon.height, y1 + search_radius + 1)):
+                dist = hypot(x - x1, y - y1)
+
+                if dist > radius:
+                    continue
+                if not line_of_sight(dungeon, ox, oy, x, y): #Light Ray stays in the room
+                    continue
+
+                intensity = 1 - dist/radius
+                light_lvls[(x, y)] = max(
+                    intensity,
+                    light_lvls.get((x, y), 0)
+                )
+    return light_lvls
+
 #Camera track player & offset to center of screen - disabled.
 def camera_offset(player_tile, tile_px):
     px, py = player_tile
@@ -426,9 +460,12 @@ def camera_offset(player_tile, tile_px):
 def draw_dungeon(screen, game, dungeon, tile_px):
 
     visible = fov_tiles(dungeon, game.player_tile)
+    deco_visible = deco_light(dungeon, visible)
+    draw_tiles = visible | set(deco_visible) #union
     offset_x, offset_y = camera_offset(game.player_tile, tile_px)
+    light_levels = lighting(dungeon, game.player_tile, visible)
 
-    for x, y in visible:
+    for x, y in draw_tiles:
         rect = pygame.Rect(             
             x * tile_px + offset_x,     
             y * tile_px + offset_y,
@@ -447,9 +484,16 @@ def draw_dungeon(screen, game, dungeon, tile_px):
         if decoration and MISC_IMAGES.get(decoration):
             screen.blit(MISC_IMAGES[decoration], rect)
 
-        light_levels = lighting(dungeon, game.player_tile, visible)
         step = int(light_levels.get((x,y), 0)*15)
         screen.blit(LIGHT_STEPS[step], rect)
+
+        intensity = deco_visible.get((x, y), 0.0)
+        if intensity > 0:
+            tint = pygame.Surface(rect.size, pygame.SRCALPHA)
+            mint = Color['MintGreen']
+            tint.fill((mint.r, mint.g, mint.b, int(100 * intensity)))
+            screen.blit(tint, rect)
+
 
 
     for foe in game.dungeon_enemies:

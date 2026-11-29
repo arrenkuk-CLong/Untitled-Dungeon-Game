@@ -109,10 +109,13 @@ HUD_DIM = (150, 142, 186)
 HUD_GLOW = (124, 221, 187)         #cyan - move is ready
 HUD_DULL = (80, 76, 110)           #move is locked / cooling down
 
+#Plates
 TURN_BOX = pygame.Rect(25, 25, 125, 40)
 MSG_BOX = pygame.Rect(290, 25, 500, 32)
 ENEMY_BOX = pygame.Rect(715, 75, 340, 110)
 PLAYER_BOX = pygame.Rect(25, 535, 380, 160)
+
+#Boss (indetermined)
 BOSSES = {'Judgement'}             #gets a BOSS tag instead of the floor number
 
 

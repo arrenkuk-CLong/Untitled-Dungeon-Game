@@ -12,11 +12,12 @@ WALKABLE = (FLOOR, DOOR, ENTER, EXIT)
 
 #Add decoration, separate by roof, floor, and Wall_Front
 TILE_MISC = {
-   'Bones' : {'surface': 'Floor', 'chance' : 0.02},
-   'Candles' : {'surface': 'Floor', 'chance' : 0.04},
-   'Crack' : {'surface' : 'Wall_Front', 'chance': 0.10},
-   'Vines' : {'surface': 'Wall_Front', 'chance': 0.10},
-   'Vent' : {'surface': 'Wall_Other', 'chance': 0.025}
+   'Bones' : {'surface': 'Floor', 'chance' : 0.02, 'glow' : False},
+   'Candles' : {'surface': 'Floor', 'chance' : 0.005, 'glow' : False},
+   'Torch' : {'surface': 'Wall_Front', 'chance' : 0.04, 'glow' : True},
+   'Crack' : {'surface' : 'Wall_Front', 'chance': 0.10, 'glow' : False},
+   'Vines' : {'surface': 'Wall_Front', 'chance': 0.10, 'glow' : False},
+   'Vent' : {'surface': 'Wall_Other', 'chance': 0.025, 'glow' : False}
 }
 
 #Room - Store room specific data and prevent overlap
